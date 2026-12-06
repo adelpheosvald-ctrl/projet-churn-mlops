@@ -1,0 +1,163 @@
+schema: '2.0'
+stages:
+  extraire:
+    cmd: python -m src.ingestion.extract
+    deps:
+    - path: src/ingestion/extract.py
+      hash: md5
+      md5: 50ff463d2acc0ed420d149985d762d18
+      size: 3937
+    params:
+      configs/config.yaml:
+        donnees.source:
+          nom: IBM Telco Customer Churn
+          url: 
+            https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+          sha256: 
+            16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91
+          tentatives_max: 4
+          delai_initial_s: 2
+          timeout_s: 30
+    outs:
+    - path: data/raw/manifest.json
+      hash: md5
+      md5: bcc3ca2212634b35d2a69bf1501fac17
+      size: 352
+    - path: data/raw/telco_churn.csv
+      hash: md5
+      md5: 3b0bfab28a8101b4e4fdd08025a5c235
+      size: 970457
+  preparer:
+    cmd: python -m src.preprocessing.clean
+    deps:
+    - path: data/raw/telco_churn.csv
+      hash: md5
+      md5: 3b0bfab28a8101b4e4fdd08025a5c235
+      size: 970457
+    - path: src/preprocessing
+      hash: md5
+      md5: e8d0b1ffe4ac4d1cca649f116e360df3.dir
+      size: 25465
+      nfiles: 6
+    params:
+      configs/config.yaml:
+        donnees.decoupage:
+          test: 0.15
+          validation: 0.15
+          production: 0.1
+        projet.graine: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: caac820ce8604e0c3055287901d68ae2.dir
+      size: 147976
+      nfiles: 5
+    - path: data/reference/reference.parquet
+      hash: md5
+      md5: b415403140857c47bc1d07ce88ea4fe9
+      size: 68989
+    - path: reports/qualite_donnees.json
+      hash: md5
+      md5: 6be0dc105b5e900061c581720543a077
+      size: 1037
+  entrainer:
+    cmd: python -m src.training.train
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: caac820ce8604e0c3055287901d68ae2.dir
+      size: 147976
+      nfiles: 5
+    - path: src/evaluation
+      hash: md5
+      md5: 74a0c0a3a0fd7369eec00bcf67f6b231.dir
+      size: 101955
+      nfiles: 14
+    - path: src/features
+      hash: md5
+      md5: 59b2c868f622d37b36390d191424e07b.dir
+      size: 10834
+      nfiles: 4
+    - path: src/training
+      hash: md5
+      md5: 0e47bc2dd24d1ba6a6619320d247740f.dir
+      size: 57993
+      nfiles: 6
+    params:
+      configs/config.yaml:
+        entrainement:
+          metrique_selection: roc_auc
+          cv_plis: 5
+          n_iter_recherche: 12
+          modeles:
+          - logreg
+          - random_forest
+          - xgboost
+          ordre_complexite:
+          - logreg
+          - random_forest
+          - xgboost
+          n_bootstrap: 1000
+          variables_exclues:
+          - gender
+          - MonthlyCharges
+          - charge_moyenne_mensuelle
+          cout_client_perdu: 500
+          cout_offre: 100
+          attributs_equite:
+          - gender
+          - SeniorCitizen
+          - Partner
+          ratio_equite_min: 0.8
+        mlflow.barriere:
+          roc_auc_min: 0.8
+          tolerance_vs_champion: 0.005
+    outs:
+    - path: models/metadata.json
+      hash: md5
+      md5: e61c2aabfb408b79aa96c2f6762a57ca
+      size: 581
+    - path: models/model.joblib
+      hash: md5
+      md5: 2b6c4abf31941cb2c0c4bbeafb301d7c
+      size: 10362
+    - path: reports/equite.json
+      hash: md5
+      md5: c7ad9df92883603260faa1893467c700
+      size: 3191
+    - path: reports/metrics.json
+      hash: md5
+      md5: ce52ff8dde1c32e9626eaf8102311923
+      size: 10628
+  derive:
+    cmd: python -m src.monitoring.simulate --scenario tous
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: caac820ce8604e0c3055287901d68ae2.dir
+      size: 147976
+      nfiles: 5
+    - path: models/model.joblib
+      hash: md5
+      md5: 2b6c4abf31941cb2c0c4bbeafb301d7c
+      size: 10362
+    - path: src/monitoring
+      hash: md5
+      md5: 8628baa7d9c74c6e5decc64f1a46d5cb.dir
+      size: 52842
+      nfiles: 6
+    params:
+      configs/config.yaml:
+        derive:
+          seuil_psi_moderee: 0.1
+          seuil_psi_forte: 0.2
+          seuil_pvalue: 0.05
+          part_variables_alerte: 0.3
+          bins: 10
+          baisse_auc_max: 0.03
+    outs:
+    - path: reports/drift
+      hash: md5
+      md5: 1ea1a67b200ece5dbe775f0cae44c914.dir
+      size: 684052
+      nfiles: 12

@@ -1,0 +1,28 @@
+# Environnements et secrets
+.venv/
+venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+.ipynb_checkpoints/
+
+# Données (versionnées par DVC / retéléchargeables, jamais dans Git)
+data/raw/*
+data/processed/*
+data/features/*
+data/current/*
+data/reference/*
+!data/**/.gitkeep
+
+# MLflow local et journaux
+mlflow.db
+mlruns/
+mlartifacts/
+logs/
+
+# Modèles binaires (dans le Model Registry ; exportés par le pipeline)
+models/*.joblib

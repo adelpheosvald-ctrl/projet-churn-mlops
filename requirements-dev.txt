@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.28.1
+ruff==0.17.5
+jupyter==1.1.1
+dvc==3.67.1

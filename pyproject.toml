@@ -1,0 +1,29 @@
+[project]
+name = "churn-telecom-mlops"
+version = "1.0.0"
+description = "Prédiction de l'attrition (churn) des clients télécom : solution MLOps de bout en bout"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["notebooks", "mlruns", "mlartifacts", "data", "reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["B008", "E501"]  # longueur gérée par ruff format (chaînes HTML et docstrings exclues)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning", "ignore::FutureWarning"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["src/**/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_empty = true
+exclude_lines = ["pragma: no cover", "if __name__ == .__main__.:"]

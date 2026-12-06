@@ -1,0 +1,20 @@
+# Dépendances d'exécution (versions figées pour la reproductibilité)
+pandas==3.1.1
+numpy==2.5.5
+pyarrow==26.0.1
+scikit-learn==1.9.1
+xgboost==3.4.1
+scipy==1.18.1
+pandera==0.36.0
+mlflow==3.18.0
+fastapi==0.163.1
+uvicorn==0.54.0
+pydantic==2.14.3
+prometheus-client==0.23.1
+PyYAML==6.0.3
+requests==2.34.2
+joblib==1.6.0
+matplotlib==3.11.2
+shap==0.54.1                 # explicabilité (valeurs SHAP)
+azure-storage-blob==12.31.1  # artefacts MLflow sur Azure Blob (Azurite en local)
+psycopg[binary]==3.3.9       # backend MLflow PostgreSQL

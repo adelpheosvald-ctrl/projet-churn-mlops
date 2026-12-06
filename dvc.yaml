@@ -1,0 +1,67 @@
+# Pipeline reproductible avec DVC : `dvc repro` ne rejoue que les étapes dont une dépendance a changé
+# (code, paramètre de configs/config.yaml ou donnée). dvc.lock garde l'empreinte de chaque entrée et sortie.
+#   dvc repro                       # rejouer ce qui est nécessaire
+#   dvc dag                         # graphe des étapes
+#   dvc remote add -d stockage azure://dvc/churn && dvc push   # cache partagé (Azure Blob / Azurite)
+# Les sorties marquées cache: false sont versionnées par Git (rapports, métadonnées) et seulement suivies par DVC.
+stages:
+  extraire:
+    cmd: python -m src.ingestion.extract
+    deps:
+      - src/ingestion/extract.py
+    params:
+      - configs/config.yaml:
+          - donnees.source
+    outs:
+      - data/raw/telco_churn.csv
+      - data/raw/manifest.json
+
+  preparer:
+    cmd: python -m src.preprocessing.clean
+    deps:
+      - data/raw/telco_churn.csv
+      - src/preprocessing
+    params:
+      - configs/config.yaml:
+          - donnees.decoupage
+          - projet.graine
+    outs:
+      - data/processed
+      - data/reference/reference.parquet
+    metrics:
+      - reports/qualite_donnees.json:
+          cache: false
+
+  entrainer:
+    cmd: python -m src.training.train
+    deps:
+      - data/processed
+      - src/features
+      - src/training
+      - src/evaluation
+    params:
+      - configs/config.yaml:
+          - entrainement
+          - mlflow.barriere
+    outs:
+      - models/model.joblib
+      - models/metadata.json:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false
+      - reports/equite.json:
+          cache: false
+
+  derive:
+    cmd: python -m src.monitoring.simulate --scenario tous
+    deps:
+      - models/model.joblib
+      - data/processed
+      - src/monitoring
+    params:
+      - configs/config.yaml:
+          - derive
+    outs:
+      - reports/drift:
+          cache: false
